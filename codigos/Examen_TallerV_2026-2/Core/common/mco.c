@@ -9,6 +9,8 @@
 static uint32_t mco_source = RCC_MCO1SOURCE_HSI; /*arrancamos HSI / 4 = 4MHz*/
 static uint32_t mco_divider = RCC_MCODIV_4;
 static bool lse_ready = false;
+static mco_source_t current_source = MCO_SRC_HSI;   /* lo mismo que mco_source, pero para decirlo en texto */
+static uint32_t current_divider = 4;                /* 1 a 5, igual que el comando mcodiv */
 
 static void mco_Apply(void);
 /*Prende el cristal LSE que esta apagado y activa su salida*/
@@ -42,8 +44,9 @@ bool mco_setsource(mco_source_t source)
                 mco_source =RCC_MCO1SOURCE_PLLCLK;
                 break;
         default:
-                return false;                    
+                return false;
         }
+        current_source = source;
         mco_Apply();
         return true;
 }
@@ -57,8 +60,40 @@ bool mco_setdivider(uint32_t divider)
         return false;
     }   
     mco_divider = table[divider - 1];
+    current_divider = divider;
     mco_Apply();
     return true;
+}
+
+mco_source_t mco_getsource(void)
+{
+    return current_source;
+}
+
+uint32_t mco_getdivider(void)
+{
+    return current_divider;
+}
+
+/* Frecuencia que sale por PA8: la del reloj escogido dividida por el divisor.
+   HSI = 16 MHz, LSE = 32768 Hz y PLL = SystemCoreClock (100 MHz) */
+uint32_t mco_getfrequency(void)
+{
+    uint32_t source_hz;
+
+    switch (current_source) {
+    case MCO_SRC_LSE:
+        source_hz = 32768U;
+        break;
+    case MCO_SRC_PLL:
+        source_hz = SystemCoreClock;
+        break;
+    case MCO_SRC_HSI:
+    default:
+        source_hz = HSI_VALUE;
+        break;
+    }
+    return source_hz / current_divider;
 }
 
 /*El HAL configura PA8 y escribe la fuente y el divisor en el registro RCC>CFGR*/

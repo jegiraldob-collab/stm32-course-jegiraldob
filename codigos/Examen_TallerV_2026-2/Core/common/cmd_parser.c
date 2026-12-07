@@ -12,6 +12,7 @@ static const cmd_entry_t cmd_table[] = {
     { "servo", CMD_SERVO },
     { "mcosrc", CMD_MCOSRC },
     { "mcodiv", CMD_MCODIV },
+    { "mco",    CMD_MCO },
     { "i2cscan", CMD_I2CSCAN },
     { "settime", CMD_SETTIME },
     { "time",    CMD_TIME },

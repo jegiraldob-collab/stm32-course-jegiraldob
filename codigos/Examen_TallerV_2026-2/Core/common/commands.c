@@ -18,6 +18,7 @@
 static void cmd_blink(const cmd_t *cmd, char *reply, size_t size);
 static void cmd_mcosrc(const cmd_t *cmd, char *reply, size_t size);
 static void cmd_mcodiv(const cmd_t *cmd, char *reply, size_t size);
+static void cmd_mcoshow(char *reply, size_t size);
 static void cmd_i2cscan(const cmd_t *cmd, char *reply, size_t size);
 static bool parse_number(const char *text, long min, long max, long *value);
 static void cmd_settime(const cmd_t *cmd, char *reply, size_t size);
@@ -37,11 +38,12 @@ static uint16_t dump_index = ACCEL_BUF_LEN;    /* ACCEL_BUF_LEN = no hay dump en
    Salen una por una desde app_loop(), igual que el dump, porque juntas no caben en reply */
 static const char *const help_lines[] = {
     "help                    muestra esta lista",
-    "blink <ms>              periodo del LED (50..5000 ms)",
+    "blink [ms]              periodo del LED (50..5000 ms)",
     "servo [0..180]          mueve el servo o muestra su angulo",
     "sweep [on|off]          barrido del servo de 0 a 180",
-    "mcosrc <hsi|lse|pll>    fuente del reloj en PA8 (MCO1)",
-    "mcodiv <1..5>           divisor del MCO1",
+    "mcosrc [hsi|lse|pll]    fuente del reloj en PA8 (MCO1)",
+    "mcodiv [1..5]           divisor del MCO1",
+    "mco                     fuente y frecuencia del MCO1",
     "settime <h> <m> <s>     pone la hora del RTC",
     "time                    muestra la hora del RTC",
     "setdate <d> <m> <a>     pone la fecha del RTC (ano 00..99)",
@@ -78,6 +80,9 @@ void commands_execute(const cmd_t *cmd, char *reply, size_t size)
         break;
     case CMD_MCODIV:
         cmd_mcodiv(cmd, reply, size);
+        break;
+    case CMD_MCO:
+        cmd_mcoshow(reply, size);
         break;
     case CMD_I2CSCAN:
         cmd_i2cscan(cmd, reply, size);
@@ -154,13 +159,27 @@ static void cmd_servo(const cmd_t *cmd, char *reply, size_t size)
     }
 }
 
+/* "mco": dice que reloj sale por PA8, entre cuanto se divide y la frecuencia que resulta.
+   mcosrc y mcodiv sin argumentos dan la misma respuesta */
+static void cmd_mcoshow(char *reply, size_t size)
+{
+    static const char names[3][4] = { "hsi", "lse", "pll" };    /* mismo orden que mco_source_t */
+
+    (void)snprintf(reply, size, "mco: source %s, divider %lu, %lu Hz on PA8", names[mco_getsource()],
+                   (unsigned long)mco_getdivider(), (unsigned long)mco_getfrequency());
+}
+
 /*mcosrc hsi|lse|pll se escoge un reloj que salga por PA8*/
 static void cmd_mcosrc(const cmd_t *cmd, char *reply, size_t size)
 {
     mco_source_t source;
 
+    if (cmd->argc == 0U) {
+        cmd_mcoshow(reply, size);
+        return;
+    }
     if (cmd->argc != 1){
-        (void)snprintf(reply, size, "usage: mcosrc <hsi|lse|pll>");
+        (void)snprintf(reply, size, "usage: mcosrc [hsi|lse|pll]");
         return;
     }
     if(strcmp(cmd->argv[0],"hsi") == 0){
@@ -186,8 +205,12 @@ static void cmd_mcodiv(const cmd_t *cmd, char *reply, size_t size)
     char *end = NULL;
     long divider;
 
+    if (cmd->argc == 0U) {
+        cmd_mcoshow(reply, size);
+        return;
+    }
     if (cmd->argc != 1U) {
-        (void)snprintf(reply, size, "usage: mcodiv <1..5>");
+        (void)snprintf(reply, size, "usage: mcodiv [1..5]");
         return;
     }
     divider = strtol(cmd->argv[0], &end, 10);
@@ -460,12 +483,17 @@ static void cmd_screen(const cmd_t *cmd, char *reply, size_t size)
 }
 
 /* "blink <ms>": revisa que sea un numero dentro del rango permitido
-   y cambia cada cuanto parpadea el latido */
+   y cambia cada cuanto parpadea el latido.
+   Si solo se escribe blink, dice cada cuantos ms cambia el LED */
 static void cmd_blink(const cmd_t *cmd, char *reply, size_t size)
 {
     char *end = NULL;
     long period_ms;
 
+    if (cmd->argc == 0U) {
+        (void)snprintf(reply, size, "blink %lu ms", (unsigned long)heartbeat_get_period());
+        return;
+    }
     if (cmd->argc != 1U) {
         (void)snprintf(reply, size, "usage: blink <ms>");
         return;

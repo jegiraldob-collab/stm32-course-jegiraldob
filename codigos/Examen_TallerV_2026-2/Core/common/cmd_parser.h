@@ -12,6 +12,7 @@ typedef enum {
     CMD_SERVO,
     CMD_MCOSRC,
     CMD_MCODIV,
+    CMD_MCO,
     CMD_I2CSCAN,
     CMD_SETTIME,
     CMD_TIME,
