@@ -65,8 +65,8 @@ static bool line_too_long = false;
 static void line_add_byte(uint8_t new_byte);
 static void line_execute(void);
 
-/* Se ejecuta una sola vez al arrancar: prepara el USART2, su DMA y el PWM,
-   saluda y empieza a escuchar */
+/* Se ejecuta una sola vez al arrancar: prepara el USART2 con su DMA, el servo,
+   el MCO, los dos buses I2C, el acelerometro y la pantalla, saluda y empieza a escuchar */
     void app_init(void)
 {   
     uart2_init();
@@ -77,7 +77,7 @@ static void line_execute(void);
     (void)accel_Init();         /* si no esta conectadofalla sin detener el programa */
     (void)lcd_Init();           /* enciende y prepara la pantalla */
    
-    uart2_send_text("\r\nStage 4: ping-pong reception.\r\n> ");
+    uart2_send_text("\r\nExamen Taller V - escribe help para ver los comandos.\r\n> ");
     uart2_start_rx();
 
 }
